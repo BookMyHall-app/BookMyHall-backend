@@ -1,0 +1,106 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  USER
+  OWNER
+  ADMIN
+}
+
+enum HallStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+}
+
+enum VerificationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model User {
+  id                Int                 @id @default(autoincrement())
+  name              String
+  email             String              @unique
+  passwordHash      String
+  role              Role                @default(USER)
+  isVerified        Boolean             @default(false)
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime            @updatedAt
+  halls             Hall[]
+  bookings          Booking[]
+  reviews           Review[]
+  ownerVerification OwnerVerification?
+}
+
+model Hall {
+  id            Int           @id @default(autoincrement())
+  ownerId       Int
+  owner         User          @relation(fields: [ownerId], references: [id])
+  name          String
+  description   String        @db.Text
+  address       String
+  city          String
+  pricePerDay   Float
+  capacity      Int
+  amenities     Json          // Storing as JSON array
+  images        Json          // Storing as JSON array of strings
+  status        HallStatus    @default(PENDING)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  bookings      Booking[]
+  reviews       Review[]
+
+  @@index([city])
+  @@index([pricePerDay])
+  @@index([capacity])
+}
+
+model Booking {
+  id          Int           @id @default(autoincrement())
+  userId      Int
+  user        User          @relation(fields: [userId], references: [id])
+  hallId      Int
+  hall        Hall          @relation(fields: [hallId], references: [id])
+  date        DateTime
+  status      BookingStatus @default(PENDING)
+  totalAmount Float
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@index([date])
+}
+
+model Review {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id])
+  hallId    Int
+  hall      Hall     @relation(fields: [hallId], references: [id])
+  rating    Int      // 1-5
+  comment   String   @db.Text
+  createdAt DateTime @default(now())
+}
+
+model OwnerVerification {
+  id          Int                @id @default(autoincrement())
+  userId      Int                @unique
+  user        User               @relation(fields: [userId], references: [id])
+  documentUrl String
+  status      VerificationStatus @default(PENDING)
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+}
